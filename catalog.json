@@ -1,0 +1,17 @@
+{
+  "systematic-debugging": {
+    "source": "https://github.com/obra/superpowers/tree/main/skills/systematic-debugging",
+    "version": "7.0.1",
+    "instruction": "Trace the disputed value back through one transformation. Compare units, reference frame and assumptions on each side. Return the first observed discrepancy and cite its source."
+  },
+  "verification-before-completion": {
+    "source": "https://github.com/obra/superpowers/tree/main/skills/verification-before-completion",
+    "version": "7.0.1",
+    "instruction": "Choose one observation that could overturn the finding. Reopen the relevant artifact or recompute the limiting case independently. Return the observed value, the acceptance condition and what remains untested."
+  },
+  "ponytail": {
+    "source": "https://github.com/DietrichGebert/ponytail",
+    "version": "5.3.3",
+    "instruction": "Find the smallest existing calculation or source excerpt that settles the question. Use it directly if the assumptions match. State the specific mismatch that requires more work."
+  }
+}

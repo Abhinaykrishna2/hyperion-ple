@@ -1,0 +1,9 @@
+/hyperion
+/joins
+/live
+/artifacts/
+/runs/
+/*.so.*
+/__pycache__/
+/.env
+/*.log

@@ -1,0 +1,7 @@
+name: hyperion-ple
+model_api: google-cloud/gemini-4-neon
+install: >-
+  apt-get update -qq &&
+  apt-get install --no-install-recommends -qy libcivetweb-dev libcjson-dev libcurl4-openssl-dev libssl-dev &&
+  make bundle
+serve: python3 -B {src}/serve.py
