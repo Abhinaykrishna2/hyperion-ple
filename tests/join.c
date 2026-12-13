@@ -59,8 +59,11 @@ static void mcp_test(void) {
 static Reply scripted(const Provider *p, const char *sys, const char *data) {
     (void)p;
     const char *act;
-    if (strstr(sys,"Gauge "))
+    if (strstr(sys,"Gauge ")) {
         assert(strstr(data,"Branching closed.") && strstr(data,"Child node."));
+        assert(strstr(data,strstr(sys,"Gauge A") ? "Gauge A" : "Gauge B"));
+        assert(!strstr(data,strstr(sys,"Gauge A") ? "Gauge B" : "Gauge A"));
+    }
     if (strstr(data,"Review required.")) {
         assert(strstr(data,"2 nodes stopped") && strstr(data,"early pinned"));
         assert(strstr(data,"recent A") && strstr(data,"recent B"));

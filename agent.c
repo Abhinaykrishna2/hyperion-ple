@@ -133,14 +133,19 @@ static Job prompt(Run *r, Node *n, int left) {
     if (left>1) {
         if (left<=5 || n->height>=r->max_height || r->count==r->max_nodes)
             append(&data,"\nBranching closed. Use a tool only for missing evidence or unfinished work.");
-        if (n->parent)
-            append(&data,"\nChild node. Follow your assigned question only. The parent handles the "
-                         "overall task. When measured, send {\"return\":\"value and source\","
-                         "\"keep\":[2]} using your actual observation ID.");
-        else if (n->visits)
-            append(&data,"\nRoot node. When complete, send {\"done\":\"exact requested answer\"}. "
-                         "If the task asks for a short answer, put any calculations in a "
-                         "separate check field before done.");
+        if (n->parent) {
+            append(&data,"\nChild node. The parent handles the full task. ");
+            if (n->visits)
+                append(&data,"Return the measured value with its source ID in keep. ");
+            addf(&data,"Your assignment only:\n%s",n->brief);
+        } else if (n->visits) {
+            append(&data,"\nRoot node. Which required facts are still missing? Obtain them before "
+                         "answering. Never substitute a guess for an observation.");
+            if (n->visits>1 || r->count>1)
+                append(&data," When ready, send {\"check\":\"evidence for each requirement\","
+                             "\"done\":\"exact requested answer\"}. Keep explanations outside "
+                             "done if the task asks for a short answer.");
+        }
     }
     return (Job){n,take(&sys),take(&data),{0}};
 }
@@ -260,6 +265,8 @@ static void handle(Run *r, Job *j) {
             child->parent = n;
             child->brief = assignment(r,item);
             memcpy(child->visible,n->visible,sizeof n->visible);
+            /* The fork record contains every sibling brief. Only the parent needs it. */
+            child->visible[r->calls] = false;
             memcpy(child->keep,n->keep,sizeof n->keep);
             n->waiting++;
         }
