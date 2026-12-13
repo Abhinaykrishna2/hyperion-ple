@@ -116,8 +116,6 @@ static Job prompt(Run *r, Node *n, int left) {
          n->visits+1, left, r->max_height, r->max_nodes-r->count);
     if (left == 1)
         append(&data, "Final call. Answer with done now. Report any gaps.\n");
-    else if (left <= 5)
-        append(&data, "Finish deliverables now. Do not branch.\n");
     if (!n->parent && r->interrupted)
         addf(&data, "Review required. %d nodes stopped before returning. Treat their "
              "observations as partial. Check unresolved dependencies.\n", r->interrupted);
@@ -132,6 +130,18 @@ static Job prompt(Run *r, Node *n, int left) {
                    "No curl or network commands. Call {\"server\":\"%s\","
                    "\"tool\":\"name\",\"arguments\":{}} or omit tool to discover names.",
                    field(cJSON_GetArrayItem(r->servers,0),"name"));
+    if (left>1) {
+        if (left<=5 || n->height>=r->max_height || r->count==r->max_nodes)
+            append(&data,"\nBranching closed. Use a tool only for missing evidence or unfinished work.");
+        if (n->parent)
+            append(&data,"\nChild node. Follow your assigned question only. The parent handles the "
+                         "overall task. When measured, send {\"return\":\"value and source\","
+                         "\"keep\":[2]} using your actual observation ID.");
+        else if (n->visits)
+            append(&data,"\nRoot node. When complete, send {\"done\":\"exact requested answer\"}. "
+                         "If the task asks for a short answer, put any calculations in a "
+                         "separate check field before done.");
+    }
     return (Job){n,take(&sys),take(&data),{0}};
 }
 
@@ -186,8 +196,11 @@ static void handle(Run *r, Job *j) {
         r->answer = strdup("Model request failed. Work incomplete.");
         return;
     }
-    const char *kind = *cmd ? "exec" : *field(a,"server") ? "mcp" : nk ? "fork" :
-                       *back || *answer ? "return" : "invalid";
+    bool can_fork = cJSON_IsArray(kids) && nk>=1 && nk<=WAVE_WIDTH &&
+                    n->height<r->max_height && r->count+nk<=r->max_nodes &&
+                    r->limit-r->calls>nk+3;
+    const char *kind = *cmd ? "exec" : *field(a,"server") ? "mcp" :
+                       *back ? "return" : *answer ? "done" : can_fork ? "fork" : "invalid";
     fprintf(stderr,"call=%d node=%d height=%d visit=%d parent=%d action=%s in=%d out=%d\n",
             r->calls,n->id,n->height,n->visits,n->parent ? n->parent->id : -1,kind,
             reply->input,reply->output);
@@ -238,9 +251,7 @@ static void handle(Run *r, Job *j) {
             join(r,n,text);
         else
             r->answer = strdup(text);
-    } else if (cJSON_IsArray(kids) && nk>=1 && nk<=WAVE_WIDTH &&
-               n->height<r->max_height && r->count+nk<=r->max_nodes &&
-               r->limit-r->calls>nk+3) {
+    } else if (can_fork) {
         record(r,n,"assigned",reply->raw);
         cJSON_ArrayForEach(item,kids) {
             Node *child = &r->nodes[r->count];
