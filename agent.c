@@ -16,7 +16,7 @@ typedef struct {
     Node nodes[MAX_NODES];
     int count, calls, limit, max_nodes, max_height, interrupted;
     char *memory[MAX_CALLS+1], *guide, *task, *answer;
-    bool receipts, audit, failed;
+    bool receipts, audit, reviewing, failed;
     Channel jobs, replies;
 } Run;
 typedef struct {
@@ -201,7 +201,7 @@ static void handle(Run *r, Job *j) {
         r->answer = strdup("Model request failed. Work incomplete.");
         return;
     }
-    bool can_fork = cJSON_IsArray(kids) && nk>=1 && nk<=WAVE_WIDTH &&
+    bool can_fork = !r->reviewing && cJSON_IsArray(kids) && nk>=1 && nk<=WAVE_WIDTH &&
                     n->height<r->max_height && r->count+nk<=r->max_nodes &&
                     r->limit-r->calls>nk+3;
     const char *kind = *cmd ? "exec" : *field(a,"server") ? "mcp" :
@@ -222,11 +222,11 @@ static void handle(Run *r, Job *j) {
         if (!item)
             memcpy(n->keep,selected,sizeof selected);
     }
-    if (r->calls==r->limit) {
+    if (r->calls==r->limit || r->reviewing) {
         if (*answer || *back)
             r->answer = strdup(*answer ? answer : back);
         else
-            record(r,n,"No final answer","The last action was not executed.");
+            r->answer = strdup("No final answer. The last action was not executed.");
     } else if (*cmd || *field(a,"server")) {
         char *output;
         if (*cmd) {
@@ -254,7 +254,10 @@ static void handle(Run *r, Job *j) {
         const char *text = *back ? back : answer;
         if (n->parent)
             join(r,n,text);
-        else
+        else if (r->audit && r->calls>1) {
+            record(r,n,"proposed answer, verify independently",text);
+            r->reviewing=true;
+        } else
             r->answer = strdup(text);
     } else if (can_fork) {
         record(r,n,"assigned",reply->raw);
@@ -287,7 +290,7 @@ static void schedule(Run *r) {
             fail("worker unavailable");
     while (!r->answer && !atomic_load(r->model.cancel) && r->calls<r->limit &&
            now_sec()<r->model.deadline) {
-        int left = r->limit-r->calls;
+        int left = r->reviewing ? 1 : r->limit-r->calls;
         Job jobs[WAVE_WIDTH];
         int count = 0;
         for (int i=0; i<r->count && count<WAVE_WIDTH && count<left-4; ++i) {

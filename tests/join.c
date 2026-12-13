@@ -64,7 +64,11 @@ static Reply scripted(const Provider *p, const char *sys, const char *data) {
         assert(strstr(data,strstr(sys,"Gauge A") ? "Gauge A" : "Gauge B"));
         assert(!strstr(data,strstr(sys,"Gauge A") ? "Gauge B" : "Gauge A"));
     }
-    if (strstr(data,"Review required.")) {
+    if (strstr(sys,"Final review.")) {
+        assert(strstr(data,"proposed answer") && strstr(data,"19 mm"));
+        assert(strstr(data,"7 mm") && strstr(data,"12 mm"));
+        act = "{\"check\":\"7 + 12\",\"done\":\"19 mm verified\"}";
+    } else if (strstr(data,"Review required.")) {
         assert(strstr(data,"2 nodes stopped") && strstr(data,"early pinned"));
         assert(strstr(data,"recent A") && strstr(data,"recent B"));
         assert(!strstr(data,"early irrelevant"));
@@ -83,13 +87,16 @@ static Reply scripted(const Provider *p, const char *sys, const char *data) {
     return (Reply){.json=decode_action(act),.raw=strdup(act),.transport_ok=true};
 }
 
-static void wave_test(void) {
+static void wave_test(bool audit) {
+    reads=0;
     atomic_bool cancel = false;
     Run r = {.guide="Test",.task="Combine",.max_height=1,.max_nodes=3,.count=1,
-             .limit=12,.receipts=true,.model={.model="script",.cancel=&cancel,.deadline=now_sec()+5}};
+             .limit=12,.receipts=true,.audit=audit,
+             .model={.model="script",.cancel=&cancel,.deadline=now_sec()+5}};
     r.nodes[0].brief = "Root";
     schedule(&r);
-    assert(r.answer && !strcmp(r.answer,"19 mm") && r.calls==6 && reads==2);
+    assert(r.answer && !strcmp(r.answer,audit ? "19 mm verified" : "19 mm"));
+    assert(r.calls==6+audit && reads==2);
     for (int i=1;i<r.count;i++) {
         free(r.nodes[i].brief);
         free(r.nodes[i].last[0]);
@@ -245,7 +252,8 @@ int main(int argc, char **argv) {
         assert(chdir("hyperion-ple")==0);
     curl_global_init(CURL_GLOBAL_DEFAULT);
     mcp_test();
-    wave_test();
+    wave_test(false);
+    wave_test(true);
     pressure_test();
     review_test();
     if (live)
