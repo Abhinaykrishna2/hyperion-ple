@@ -1,5 +1,5 @@
 name: hyperion-ple
-model_api: google-cloud/gemini-4-neon
+model_api: google-cloud/gpt-oss-120b
 install: >-
   apt-get update -qq &&
   apt-get install --no-install-recommends -qy libcivetweb-dev libcjson-dev libcurl4-openssl-dev libssl-dev &&

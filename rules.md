@@ -12,7 +12,11 @@ These are project controls for every contributor, automation and release. A fail
 
 ## Runtime boundary
 
-**Colab and Kaggle only.** Use the workstation only for editing, credentials, remote control, Git and reviewing results. All builds, tests, inference and benchmarks run on those two platforms. Use only synthetic inputs in notebooks. Official evaluation requires the unmodified kit with a working Docker daemon on that same authorized machine. Stop before grading if either prerequisite is absent. Never substitute a remote Docker socket, a privileged workaround, a different host or a hand-built evaluator. Keep restricted data out of notebook histories and public outputs.
+**Cloud inference only.** Run synthetic development on private Colab or Kaggle runtimes. For [self-hosted inference](https://www.kaggle.com/competitions/physical-engineerings-last-exam/discussion/765062), only the evaluator's current model request may reach a private GPU. Encrypt it end to end. Keep plaintext in volatile memory and out of notebook cells, history, outputs and logs. Never transfer the dataset, credentials or task folders. Destroy the session after use.
+
+The workstation may run the unmodified PLE kit and its local Docker builds, checks and grading. Keep the kit and Docker daemon on the same host. Stop if isolation fails. Never substitute a remote socket, a privileged workaround or a custom grader.
+
+**No paid usage.** Before using a metered API, verify the free balance and protection against paid overages. Count connectivity checks, retries and judging toward the same limit. If the balance or protection is uncertain, stop. A budget alert or delayed spend cap is insufficient. Never enable paid billing or automatic reloads.
 
 6. Use only the model endpoint configured for this run and the task tools the evaluator advertises. No hosted search, external tools, side channels, network workarounds, grader inspection or task identification logic. No model command runs on the host or in the harness container. Use a fresh process and empty memory for every task.
 7. Pass keys at runtime only. Never include credentials in prompts, files staged for release, traces, URLs, screenshots or command output. Revoke a disclosed key. Never forward a dataset token to an inference service or to the task environment.

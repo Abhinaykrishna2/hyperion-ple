@@ -10,8 +10,15 @@ joins: tests/join.c agent.c mcp.c util.c channel.c model.c hyperion.h channel.h 
 	$(CC) $(CFLAGS) $< mcp.c util.c channel.c model.c -o $@ -lcjson -lcurl -lcrypto -lm -pthread
 
 .PHONY: test
-test: hyperion joins
+test: hyperion joins transport
 	./joins
+	./transport
+
+transport: tests/transport.c util.c model.c hyperion.h
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ -lcivetweb -lcjson -lcurl -pthread
 
 live: tests/live.c
 	$(CC) $(CFLAGS) $< -o $@ -lcivetweb -lcjson
+
+delivery: tests/delivery.c agent.c mcp.c util.c channel.c model.c hyperion.h channel.h ple.h
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ -lcjson -lcurl -lcrypto -lm -pthread

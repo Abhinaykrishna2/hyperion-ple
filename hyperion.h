@@ -34,6 +34,7 @@ char *slurp(const char *path);
 Json *read_json(const char *path);
 Json *parse_document(const char *text, const char **end);
 Json *decode_action(const char *text);
+const char *action_text(const Json *choice, bool native);
 const char *field(const Json *j, const char *name);
 const char *string(const Json *j);
 void put(Json *obj, const char *k, Json *value);
