@@ -1,6 +1,6 @@
 # Testing Hyperion
 
-Use Colab or Kaggle for synthetic tests. Keep all real tasks behind the [official evaluator](https://github.com/google-research/ple/tree/5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2).
+Run development tasks with the [official evaluator](https://github.com/google-research/ple/tree/5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2).
 
 ## Controls
 
@@ -18,12 +18,6 @@ Mode 2 forwards a child's sole tool result if it has made no valid selection. An
 Children use their fifth visit to return a finding. A child that still asks for a tool returns an incomplete status instead. Without an explicit selection, that status carries up to two recent local tool results if evidence sharing is enabled. The scheduler reserves one third of the call limit, rounded down, with a minimum of four calls for the root. A smaller budget goes entirely to the root.
 
 In default mode the first proposed answer after earlier work gets a review if at least two calls remain. The root can still write, read and correct a file. It cannot create more children during review. A repeated shell command is skipped until another command, a server action or a split intervenes.
-
-### File simulator
-
-Set the loopback model environment described below and run `make delivery`, then `HYPERION_CALLS=18 ./delivery 0`. Cases 0 to 7 use the original measurements. Cases 8 to 15 change the readings and reverse the label order. Odd cases request a split. Only five literal commands change the simulated state. No shell command is executed.
-
-Each row reports case, calls, tokens, input mask at the last write, file present, correct label, readback after the last write, exact acknowledgement, error and success. Success requires both reads before the last write, the right saved label, readback, the exact acknowledgement and no harness error.
 
 With the audit enabled, a root proposal after earlier work triggers one fresh review if a call remains. The reviewer sees the proposal and visible evidence with tools closed. A proposal on the last allowed call already uses the check format. The review consumes the same call budget. It can revise the answer but cannot repair files.
 
@@ -57,58 +51,11 @@ For GPT-OSS 120B, Hyperion describes one function and asks the model to use it e
 
 The model client makes up to three attempts on a timeout, dropped connection, HTTP 429 or server error. It discards a failed response before waiting four seconds and then eight seconds. A cancellation or task deadline ends the wait. HTTP 400 stops immediately.
 
-We ran the [Google kit](https://github.com/google-research/ple/tree/5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2) with Kaggle's GPT-OSS 120B endpoint, temperature zero, medium reasoning effort and a 6,144 token output limit. All three file and MCP pairs passed. The first run also passed cancellation. The table excludes cancellation and connection checks.
+## Official evaluation
 
-| Run | File calls | MCP calls | Unusable replies | Input tokens | Output tokens |
-|---|---:|---:|---:|---:|---:|
-| 1 | 7 | 6 | 4 | 9,691 | 2,699 |
-| 2 | 11 | 5 | 8 | 11,757 | 4,079 |
-| 3 | 7 | 8 | 6 | 11,202 | 2,859 |
+Use the [development runner](https://github.com/google-research/ple/blob/5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2/eval/README.md) on a clean checkout. Keep the output private with `--no-export`. Record the exact commits, dataset revision, model, judge, limits and seed before the run. Save task scores separately from artifact acceptance. Keep missing results and retries in the record.
 
-An earlier high effort version failed on a timeout in its second file check. These short tests measure compatibility. We have no development score for GPT-OSS.
-
-## Reproduce the synthetic checks
-
-On an authorized Colab or Kaggle runtime with a C17 compiler, Make, pthreads and the development packages for cJSON, libcurl, CivetWeb and OpenSSL, run the following from the repository root.
-
-```sh
-make test
-./joins --prompts
-HYPERION_TRANSFER=1 ./joins --prompts
-```
-
-The tests use scripted model replies and tool frames. They check session reuse, discovery, a six-call fork and join, history limits, invalid IDs, partial review and two families of synthetic measurements. A loopback server on port 19139 tests timeout recovery, an invalid request and cancellation during backoff. The expected errors are HTTP 400 and 408. No token or benchmark download is needed.
-
-For the optional live diagnostic, use an OpenAI-compatible model server on that same authorized runtime. Set `HYPERION_URL` to its full chat completions URL and `HYPERION_MODEL` to the served name. The fixture alternates summary and selected-evidence conditions on six inputs, with three repetitions per condition. It forces the last decision and supplies the selected IDs. It measures neither autonomous selection nor end-to-end task success.
-
-```sh
-./joins --live
-HYPERION_AUDIT=1 ./joins --live
-HYPERION_TRANSFER=1 ./joins --live
-HYPERION_TRANSFER=1 HYPERION_AUDIT=1 ./joins --live
-```
-
-The CSV's `truth` column records the physical outcome even when a reading was withheld. Report abstentions on missing measurements separately. Scenario 0 omits numbers in the summaries, scenario 1 adds a potentially misleading interpretation and scenario 2 replaces a reading with a distractor.
-
-### Document probes
-
-Use public synthetic text on standard input. `./joins --fold` tests line folding alone. `./joins --prompt` prints the final node's user message for a matched comparison. `./joins --answer` sends that message with the final node's system prompt to the configured keyless test server. It reports the answer and token counts with a 100-token output limit. These probes bypass branching and tools.
-
-### Live WebSocket check
-
-For an independent integration test on that runtime, set `MODEL_BASE_URL` to the loopback server URL ending in `/v1`, set `MODEL_NAME` and use a dummy `MODEL_API_KEY` with a keyless server. Run the following in an isolated runtime. The synthetic client only connects to loopback. It maps two literal commands to fixed measurements and never executes model text.
-
-```sh
-make hyperion live
-export HYPERION_AUDIT=1 HYPERION_RECEIPTS=2 HYPERION_TRACE=1
-PORT=19136 HYPERION_CALLS=12 HYPERION_HEIGHT=1 HYPERION_NODES=3 ./hyperion 2>trace.log &
-pid=$!
-sleep 1
-./live
-kill "$pid"
-```
-
-The 12 rows alternate free strategy and an explicit request for two branches. A success requires both readings and the exact label. A `seen` value of 3 means both readings reached the client. Compare fork events in the trace against requested splits. Run `HYPERION_TRANSFER=1 ./live` against a fresh server to switch from addition to subtraction with different commands, readings and labels. Each diagnostic covers only two distinct cases.
+Earlier compatibility checks used synthetic inputs through Kaggle Benchmarks before [the organizer clarification](https://www.kaggle.com/competitions/physical-engineerings-last-exam/discussion/762866). They received no PLE task data. We exclude those checks from the competition results. Do not use that proxy or its model quota for development, judging or release checks.
 
 ## Entry boundary
 
